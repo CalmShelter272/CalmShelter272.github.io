@@ -1,0 +1,17 @@
+{
+  "name": "Belluser",
+  "short_name": "Belluser",
+  "description": "Conseil en stratégie marketing, analyse de données et solutions digitales.",
+  "start_url": "./fr/",
+  "display": "standalone",
+  "background_color": "#f6f3ed",
+  "theme_color": "#111d2a",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

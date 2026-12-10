@@ -1,0 +1,64 @@
+name: Deploy Belluser Public Site to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the app
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install app dependencies
+        run: npm ci
+      - name: Build the app
+        run: npm run build
+        env:
+          BELLUSER_SITE_URL: https://belluser.com
+      - name: Verify public release files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(tr -d '\r\n' < dist/CNAME)" = "belluser.com"
+          test -s dist/robots.txt
+          test -s dist/sitemap.xml
+          grep -Fq 'method="POST"' app.js
+          test -s dist/index.html
+          for locale in fr en ar; do
+            for route in \
+              index.html about/index.html services/index.html \
+              services/strategy/index.html services/social/index.html \
+              services/intelligence/index.html services/digital/index.html \
+              demonstrations/index.html work/index.html contact/index.html; do
+              page="$locale/$route"
+              test -s "dist/$page" || { echo "Missing generated page: $page" >&2; exit 1; }
+            done
+          done
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload app files
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - name: Publish app
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,8 @@
+{
+  "appId": "com.wissamluxurycars.meknes",
+  "appName": "Wissam Luxury Cars",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}
