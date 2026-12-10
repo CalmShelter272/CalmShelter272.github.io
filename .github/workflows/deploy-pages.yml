@@ -33,12 +33,12 @@ jobs:
       - name: Build the app
         run: npm run build
         env:
-          BELLUSER_SITE_URL: https://belluser.com
+          BELLUSER_SITE_URL: https://calmshelter272.github.io/the-world-needs
       - name: Verify public release files
         shell: bash
         run: |
           set -euo pipefail
-          test "$(tr -d '\r\n' < dist/CNAME)" = "belluser.com"
+          test ! -e dist/CNAME
           test -s dist/robots.txt
           test -s dist/sitemap.xml
           grep -Fq 'method="POST"' app.js
