@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://calmshelter272.github.io/the-world-needs/sitemap.xml
+Sitemap: https://calmshelter272.github.io/belluser.rea/sitemap.xml
