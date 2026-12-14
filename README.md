@@ -228,7 +228,7 @@ python/
 - Publish this project to a GitHub repository and enable GitHub Pages with **GitHub Actions** as its source. The deployment workflow runs on pushes to `main` and can also be started manually.
 - The GitHub Pages user site uses `https://calmshelter272.github.io` (the repository must be named `CalmShelter272.github.io`). Add `public/CNAME`, update the workflow's `BELLUSER_SITE_URL`, and configure DNS only if a custom domain is added later.
 - Configure the domain's DNS at its registrar using the current GitHub Pages custom-domain instructions, then verify DNS resolution and HTTPS before sharing the public URL. A successful deployment alone does not activate a domain.
-- The public inquiry form forwards submissions to `belluser.rea@gmail.com` through FormSubmit. Verify the destination with FormSubmit before relying on delivery.
+- The public inquiry form opens the visitor's email app with a prepared message to `belluser.rea@gmail.com`. The visitor must review and send it; the site does not submit or store inquiries.
 - Have fluent reviewers validate French and Arabic terminology, especially financial metrics.
 - Approve the existing illustrative graphics; do not present them as client work or results.
 - Choose a secure hosting/auth/database setup before collecting real client data. The public static site is not a private client workspace.
@@ -244,4 +244,4 @@ npm run build
 
 The site remains Vite-based. The build emits locale-prefixed static pages for the routes above. The deployment workflow sets `BELLUSER_SITE_URL` to `https://calmshelter272.github.io` to generate the sitemap and canonical URLs for the user site.
 
-The contact form uses a standard HTML `POST` to FormSubmit so it works without a site backend. FormSubmit may require the mailbox owner to confirm the recipient on the first submission. The form discloses this third-party forwarding and requires consent before sending. FormSubmit documents a 30-day submission archive; review its current privacy terms and applicable Moroccan Law 09-08/CNDP requirements before production use. Do not request sensitive information through the form.
+The contact form uses a `mailto:` link to prepare a message in the visitor's configured email app. The visitor must press Send for the inquiry to be delivered. A mail app must be configured; otherwise visitors can use the direct email link shown beside the form. The site does not transmit or store form submissions. Do not request sensitive information through email.

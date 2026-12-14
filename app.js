@@ -844,17 +844,15 @@ function contactPage() {
   const options = serviceOrder.map((id) => `<option value="${id}">${copy.services.items[id].title}</option>`).join("");
   return `${pageHeading(copy.contact.eyebrow, copy.contact.title, copy.contact.intro)}
     <section class="contact-layout"><div class="contact-aside"><p class="eyebrow"><span class="eyebrow-mark"></span>${copy.nav.contact}</p><h2>${copy.home.methodTitle}</h2><div class="contact-method"><span>01</span><p>${copy.home.note}</p></div><p class="contact-config-note">${copy.contact.deliveryNotice}</p><a class="contact-email" href="mailto:${copy.contact.recipient}">${copy.contact.emailLink}<span>${copy.contact.recipient}</span></a></div>
-      <form class="contact-form" id="contact-form" action="https://formsubmit.co/${copy.contact.recipient}" method="POST">
-        <input type="hidden" name="_subject" value="${copy.contact.mailSubject}" />
-        <input type="hidden" name="_template" value="table" />
-        <label class="contact-honeypot" aria-hidden="true">Leave this field empty<input type="text" name="_honey" tabindex="-1" autocomplete="off" /></label>
+      <form class="contact-form" id="contact-form">
         <label>${copy.contact.business}<input name="business" autocomplete="organization" required /></label>
         <label>${copy.contact.email}<input name="email" type="email" autocomplete="email" placeholder="${copy.contact.emailPlaceholder}" required /></label>
         <label>${copy.contact.category}<input name="category" required /></label>
         <label>${copy.contact.service}<select name="service" required><option value="">${copy.contact.choose}</option>${options}</select></label>
         <label class="contact-details-label">${copy.contact.details}<textarea name="details" rows="5" required></textarea></label>
         <label class="contact-consent"><input type="checkbox" name="consent" value="accepted" required /><span>${copy.contact.consent}<small>${copy.contact.privacyNotice}</small></span></label>
-        <button class="button button-dark" type="submit">${copy.contact.send}<span aria-hidden="true">↗</span></button>
+        <p class="form-status" id="contact-form-status" role="status" aria-live="polite"></p>
+        <button class="button button-dark" type="submit">${copy.contact.openEmail}<span aria-hidden="true">↗</span></button>
       </form>
     </section>`;
 }
@@ -895,7 +893,42 @@ function renderPage() {
     window.location.href = routeUrl(nextLocale, currentPage, serviceId || "");
   });
   setupMenu();
+  setupContactForm();
   setupDemoTabs();
+}
+
+function setupContactForm() {
+  const form = document.querySelector("#contact-form");
+  if (!(form instanceof HTMLFormElement)) return;
+
+  const status = form.querySelector("#contact-form-status");
+  if (!(status instanceof HTMLElement)) return;
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const data = new FormData(form);
+    const serviceField = form.elements.namedItem("service");
+    const service = serviceField instanceof HTMLSelectElement
+      ? serviceField.selectedOptions[0]?.textContent?.trim() ?? ""
+      : "";
+    const fieldValue = (name) => {
+      const value = data.get(name);
+      return typeof value === "string" ? value.trim() : "";
+    };
+    const body = [
+      `${copy.contact.business}: ${fieldValue("business")}`,
+      `${copy.contact.email}: ${fieldValue("email")}`,
+      `${copy.contact.category}: ${fieldValue("category")}`,
+      `${copy.contact.service}: ${service}`,
+      "",
+      `${copy.contact.details}:`,
+      fieldValue("details"),
+    ].join("\n");
+    const mailto = `mailto:${copy.contact.recipient}?subject=${encodeURIComponent(copy.contact.mailSubject)}&body=${encodeURIComponent(body)}`;
+
+    status.textContent = copy.contact.mailtoPrompt;
+    window.location.href = mailto;
+  });
 }
 
 function setupMenu() {

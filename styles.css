@@ -604,7 +604,7 @@ html[dir="rtl"] .primary-nav a::after { transform-origin: right; }
 .contact-form textarea { min-height: 110px; resize: vertical; }
 .contact-form input:focus, .contact-form select:focus, .contact-form textarea:focus, .language-switch select:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
 .contact-form button { width: fit-content; }
-.form-status { grid-column: span 2; min-height: 20px; color: var(--green); font-size: 11px; }
+.form-status { grid-column: 1 / -1; min-height: 20px; color: var(--green); font-size: 11px; }
 .form-status.is-error { color: #9a4e3e; }
 
 .site-footer {
