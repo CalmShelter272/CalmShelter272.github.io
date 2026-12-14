@@ -33,7 +33,7 @@ jobs:
       - name: Build the app
         run: npm run build
         env:
-          BELLUSER_SITE_URL: https://calmshelter272.github.io/belluser.rea
+          BELLUSER_SITE_URL: https://calmshelter272.github.io
       - name: Verify public release files
         shell: bash
         run: |
