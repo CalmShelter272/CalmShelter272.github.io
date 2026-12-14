@@ -41,7 +41,12 @@ jobs:
           test ! -e dist/CNAME
           test -s dist/robots.txt
           test -s dist/sitemap.xml
-          grep -Fq 'method="POST"' app.js
+          grep -Fq 'mailto:${copy.contact.recipient}?subject=' app.js
+          grep -Fq 'window.location.href = mailto;' app.js
+          if grep -Fq 'formsubmit.co' app.js; then
+            echo "The contact form must not use the FormSubmit relay." >&2
+            exit 1
+          fi
           test -s dist/index.html
           for locale in fr en ar; do
             for route in \
