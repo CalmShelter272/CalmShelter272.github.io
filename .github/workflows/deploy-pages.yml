@@ -41,8 +41,8 @@ jobs:
           test ! -e dist/CNAME
           test -s dist/robots.txt
           test -s dist/sitemap.xml
-          grep -Fq 'mailto:${copy.contact.recipient}?subject=' app.js
-          grep -Fq 'window.location.href = mailto;' app.js
+          grep -Fq 'https://mail.google.com/mail/' app.js
+          grep -Fq 'window.open(composeUrl, "_blank")' app.js
           if grep -Fq 'formsubmit.co' app.js; then
             echo "The contact form must not use the FormSubmit relay." >&2
             exit 1

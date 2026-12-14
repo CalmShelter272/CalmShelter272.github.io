@@ -843,7 +843,7 @@ function workPage() {
 function contactPage() {
   const options = serviceOrder.map((id) => `<option value="${id}">${copy.services.items[id].title}</option>`).join("");
   return `${pageHeading(copy.contact.eyebrow, copy.contact.title, copy.contact.intro)}
-    <section class="contact-layout"><div class="contact-aside"><p class="eyebrow"><span class="eyebrow-mark"></span>${copy.nav.contact}</p><h2>${copy.home.methodTitle}</h2><div class="contact-method"><span>01</span><p>${copy.home.note}</p></div><p class="contact-config-note">${copy.contact.deliveryNotice}</p><a class="contact-email" href="mailto:${copy.contact.recipient}">${copy.contact.emailLink}<span>${copy.contact.recipient}</span></a></div>
+    <section class="contact-layout"><div class="contact-aside"><p class="eyebrow"><span class="eyebrow-mark"></span>${copy.nav.contact}</p><h2>${copy.home.methodTitle}</h2><div class="contact-method"><span>01</span><p>${copy.home.note}</p></div><p class="contact-config-note">${copy.contact.deliveryNotice}</p><a class="contact-email" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=${encodeURIComponent(copy.contact.recipient)}" target="_blank" rel="noopener noreferrer">${copy.contact.emailLink}<span>${copy.contact.recipient}</span></a></div>
       <form class="contact-form" id="contact-form">
         <label>${copy.contact.business}<input name="business" autocomplete="organization" required /></label>
         <label>${copy.contact.email}<input name="email" type="email" autocomplete="email" placeholder="${copy.contact.emailPlaceholder}" required /></label>
@@ -852,7 +852,7 @@ function contactPage() {
         <label class="contact-details-label">${copy.contact.details}<textarea name="details" rows="5" required></textarea></label>
         <label class="contact-consent"><input type="checkbox" name="consent" value="accepted" required /><span>${copy.contact.consent}<small>${copy.contact.privacyNotice}</small></span></label>
         <p class="form-status" id="contact-form-status" role="status" aria-live="polite"></p>
-        <button class="button button-dark" type="submit">${copy.contact.openEmail}<span aria-hidden="true">↗</span></button>
+        <button class="button button-dark" type="submit">${copy.contact.openGmail}<span aria-hidden="true">↗</span></button>
       </form>
     </section>`;
 }
@@ -924,10 +924,22 @@ function setupContactForm() {
       `${copy.contact.details}:`,
       fieldValue("details"),
     ].join("\n");
-    const mailto = `mailto:${copy.contact.recipient}?subject=${encodeURIComponent(copy.contact.mailSubject)}&body=${encodeURIComponent(body)}`;
+    const composeUrl = new URL("https://mail.google.com/mail/");
+    composeUrl.search = new URLSearchParams({
+      view: "cm",
+      fs: "1",
+      to: copy.contact.recipient,
+      su: copy.contact.mailSubject,
+      body,
+    }).toString();
 
-    status.textContent = copy.contact.mailtoPrompt;
-    window.location.href = mailto;
+    status.textContent = copy.contact.gmailPrompt;
+    const gmailWindow = window.open(composeUrl, "_blank");
+    if (gmailWindow) {
+      gmailWindow.opener = null;
+    } else {
+      window.location.href = composeUrl.toString();
+    }
   });
 }
 

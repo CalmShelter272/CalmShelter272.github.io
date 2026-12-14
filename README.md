@@ -228,7 +228,7 @@ python/
 - Publish this project to a GitHub repository and enable GitHub Pages with **GitHub Actions** as its source. The deployment workflow runs on pushes to `main` and can also be started manually.
 - The GitHub Pages user site uses `https://calmshelter272.github.io` (the repository must be named `CalmShelter272.github.io`). Add `public/CNAME`, update the workflow's `BELLUSER_SITE_URL`, and configure DNS only if a custom domain is added later.
 - Configure the domain's DNS at its registrar using the current GitHub Pages custom-domain instructions, then verify DNS resolution and HTTPS before sharing the public URL. A successful deployment alone does not activate a domain.
-- The public inquiry form opens the visitor's email app with a prepared message to `belluser.rea@gmail.com`. The visitor must review and send it; the site does not submit or store inquiries.
+- The public inquiry form opens a prepared Gmail draft to `belluser.rea@gmail.com`. The visitor must review and send it; people using another email provider can copy the address shown on the page.
 - Have fluent reviewers validate French and Arabic terminology, especially financial metrics.
 - Approve the existing illustrative graphics; do not present them as client work or results.
 - Choose a secure hosting/auth/database setup before collecting real client data. The public static site is not a private client workspace.
@@ -244,4 +244,4 @@ npm run build
 
 The site remains Vite-based. The build emits locale-prefixed static pages for the routes above. The deployment workflow sets `BELLUSER_SITE_URL` to `https://calmshelter272.github.io` to generate the sitemap and canonical URLs for the user site.
 
-The contact form uses a `mailto:` link to prepare a message in the visitor's configured email app. The visitor must press Send for the inquiry to be delivered. A mail app must be configured; otherwise visitors can use the direct email link shown beside the form. The site does not transmit or store form submissions. Do not request sensitive information through email.
+The contact form opens Gmail's web composer with the visitor's details prefilled. The visitor must sign in if prompted and press Send; people using another provider can copy the recipient address. Opening Gmail sends the draft details to Google, but the inquiry is not sent to Belluser until the visitor sends it. The site does not store inquiry submissions. Do not request sensitive information through email.
