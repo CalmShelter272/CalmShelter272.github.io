@@ -906,6 +906,7 @@ function renderPage() {
   setupMenu();
   setupContactForm();
   setupDemoTabs();
+  setupBusinessAssistant();
 }
 
 function setupContactForm() {
@@ -1130,6 +1131,261 @@ function setupDashboardInteractions() {
     if (state) exportDashboardCsv(state);
   });
   dashboard.querySelector("[data-dashboard-print]").addEventListener("click", () => window.print());
+}
+
+function createAssistantIcon(kind) {
+  const namespace = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(namespace, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  const path = document.createElementNS(namespace, "path");
+  path.setAttribute(
+    "d",
+    kind === "send"
+      ? "M4 12h15m-6-6 6 6-6 6"
+      : "M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-4 2v-5.5a7.5 7.5 0 1 1 17-4Z",
+  );
+  path.setAttribute("fill", "none");
+  path.setAttribute("stroke", "currentColor");
+  path.setAttribute("stroke-width", "1.7");
+  path.setAttribute("stroke-linecap", "round");
+  path.setAttribute("stroke-linejoin", "round");
+  svg.append(path);
+  return svg;
+}
+
+function setupBusinessAssistant() {
+  const assistantCopy = copy.assistant;
+  if (!assistantCopy) return;
+
+  const root = document.createElement("div");
+  root.className = "business-assistant";
+
+  const launcher = document.createElement("button");
+  launcher.type = "button";
+  launcher.className = "assistant-launcher";
+  launcher.setAttribute("aria-label", assistantCopy.open);
+  launcher.setAttribute("aria-controls", "business-assistant-panel");
+  launcher.setAttribute("aria-expanded", "false");
+  launcher.append(createAssistantIcon("chat"));
+  const launcherLabel = document.createElement("span");
+  launcherLabel.className = "assistant-launcher-label";
+  launcherLabel.textContent = assistantCopy.label;
+  launcher.append(launcherLabel);
+
+  const panel = document.createElement("section");
+  panel.id = "business-assistant-panel";
+  panel.className = "assistant-panel";
+  panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-modal", "false");
+  panel.setAttribute("aria-hidden", "true");
+  panel.setAttribute("aria-labelledby", "business-assistant-title");
+  panel.inert = true;
+
+  const header = document.createElement("header");
+  header.className = "assistant-header";
+  const heading = document.createElement("h2");
+  heading.id = "business-assistant-title";
+  heading.textContent = assistantCopy.title;
+  const closeButton = document.createElement("button");
+  closeButton.type = "button";
+  closeButton.className = "assistant-close";
+  closeButton.setAttribute("aria-label", assistantCopy.close);
+  closeButton.textContent = "×";
+  header.append(heading, closeButton);
+
+  const status = document.createElement("p");
+  status.className = "assistant-status";
+  status.setAttribute("role", "status");
+  status.setAttribute("aria-live", "polite");
+
+  const messages = document.createElement("div");
+  messages.className = "assistant-messages";
+  messages.setAttribute("role", "log");
+  messages.setAttribute("aria-live", "polite");
+  messages.setAttribute("aria-relevant", "additions text");
+  messages.setAttribute("aria-label", assistantCopy.title);
+
+  function appendMessage(role, text) {
+    const message = document.createElement("div");
+    message.className = `assistant-message assistant-message-${role}`;
+    const paragraph = document.createElement("p");
+    paragraph.textContent = text;
+    message.append(paragraph);
+    messages.append(message);
+    messages.scrollTop = messages.scrollHeight;
+    return message;
+  }
+
+  appendMessage("assistant", assistantCopy.welcome);
+
+  const contactLinks = document.createElement("div");
+  contactLinks.className = "assistant-contact-links";
+  const contactLink = document.createElement("a");
+  contactLink.href = routeUrl(locale, "contact");
+  contactLink.textContent = assistantCopy.contactLink;
+  contactLinks.append(contactLink);
+
+  const whatsappNumber = window.BELLUSER_WHATSAPP_NUMBER;
+  if (typeof whatsappNumber === "string" && /^\d{8,15}$/.test(whatsappNumber)) {
+    const whatsappLink = document.createElement("a");
+    whatsappLink.href = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(copy.contact.whatsappMessage)}`;
+    whatsappLink.target = "_blank";
+    whatsappLink.rel = "noopener noreferrer";
+    whatsappLink.textContent = assistantCopy.whatsappLink;
+    contactLinks.append(whatsappLink);
+  }
+
+  const privacyNote = document.createElement("p");
+  privacyNote.className = "assistant-privacy-note";
+  privacyNote.textContent = assistantCopy.privacyNote;
+
+  const form = document.createElement("form");
+  form.className = "assistant-form";
+  const inputLabel = document.createElement("label");
+  inputLabel.className = "visually-hidden";
+  inputLabel.htmlFor = "business-assistant-input";
+  inputLabel.textContent = assistantCopy.inputLabel;
+  const input = document.createElement("textarea");
+  input.id = "business-assistant-input";
+  input.name = "question";
+  input.rows = 1;
+  input.maxLength = 1200;
+  input.required = true;
+  input.disabled = true;
+  input.placeholder = assistantCopy.placeholder;
+  input.setAttribute("aria-label", assistantCopy.inputLabel);
+  const sendButton = document.createElement("button");
+  sendButton.type = "submit";
+  sendButton.className = "assistant-send";
+  sendButton.disabled = true;
+  sendButton.setAttribute("aria-label", assistantCopy.send);
+  sendButton.append(createAssistantIcon("send"));
+  form.append(inputLabel, input, sendButton);
+
+  panel.append(header, status, messages, contactLinks, privacyNote, form);
+  root.append(launcher, panel);
+  document.body.append(root);
+
+  let ready = false;
+  let busy = false;
+  let checking = false;
+  const conversation = [];
+  const endpoint = `${basePath}/api/assistant`;
+
+  function setAvailability(isReady, message) {
+    ready = isReady;
+    status.textContent = message;
+    input.disabled = !ready || busy;
+    sendButton.disabled = !ready || busy;
+  }
+
+  async function checkAvailability() {
+    if (checking) return;
+    checking = true;
+    status.textContent = assistantCopy.checking;
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 8000);
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "status", locale }),
+        signal: controller.signal,
+      });
+      const result = await response.json();
+      if (response.ok && result.configured === true) {
+        setAvailability(true, assistantCopy.ready);
+        if (launcher.getAttribute("aria-expanded") === "true") input.focus();
+      } else if (result.error === "not_configured" || result.configured === false) {
+        setAvailability(false, assistantCopy.notConfigured);
+      } else {
+        setAvailability(false, assistantCopy.unavailable);
+      }
+    } catch {
+      setAvailability(false, assistantCopy.unavailable);
+    } finally {
+      window.clearTimeout(timeoutId);
+      checking = false;
+    }
+  }
+
+  function setOpen(isOpen) {
+    panel.classList.toggle("is-open", isOpen);
+    panel.setAttribute("aria-hidden", String(!isOpen));
+    panel.inert = !isOpen;
+    launcher.setAttribute("aria-expanded", String(isOpen));
+    if (isOpen) {
+      closeButton.focus();
+      checkAvailability();
+    } else {
+      launcher.focus();
+    }
+  }
+
+  launcher.addEventListener("click", () => {
+    setOpen(launcher.getAttribute("aria-expanded") !== "true");
+  });
+  closeButton.addEventListener("click", () => setOpen(false));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && launcher.getAttribute("aria-expanded") === "true") {
+      setOpen(false);
+    }
+  });
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      form.requestSubmit();
+    }
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const question = input.value.trim();
+    if (!ready || busy || !question) return;
+
+    conversation.push({ role: "user", content: question });
+    if (conversation.length > 8) conversation.splice(0, conversation.length - 8);
+    appendMessage("user", question);
+    input.value = "";
+    busy = true;
+    setAvailability(ready, assistantCopy.ready);
+    const pending = appendMessage("pending", assistantCopy.thinking);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 25000);
+
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "message", locale, messages: conversation }),
+        signal: controller.signal,
+      });
+      const result = await response.json();
+      pending.remove();
+      if (response.status === 503 && result.error === "not_configured") {
+        setAvailability(false, assistantCopy.notConfigured);
+        appendMessage("error", assistantCopy.error);
+        return;
+      }
+      if (!response.ok || typeof result.answer !== "string" || !result.answer.trim()) {
+        throw new Error("The assistant returned no usable answer.");
+      }
+      conversation.push({ role: "assistant", content: result.answer });
+      if (conversation.length > 8) conversation.splice(0, conversation.length - 8);
+      appendMessage("assistant", result.answer);
+    } catch {
+      pending.remove();
+      appendMessage("error", assistantCopy.error);
+    } finally {
+      window.clearTimeout(timeoutId);
+      busy = false;
+      input.disabled = !ready;
+      sendButton.disabled = !ready;
+      if (ready && launcher.getAttribute("aria-expanded") === "true") input.focus();
+    }
+  });
 }
 
 renderPage();

@@ -31,6 +31,8 @@ jobs:
           BELLUSER_SITE_URL: https://calmshelter272.github.io
       - name: Test inquiry email handling
         run: npm run test:contact
+      - name: Test the business assistant function
+        run: npm run test:assistant
       - name: Verify public release files
         shell: bash
         run: |

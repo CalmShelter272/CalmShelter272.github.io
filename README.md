@@ -212,9 +212,17 @@ Create a tenant and assign services → manage projects and milestones → submi
 python/
 ├── app.js
 ├── index.html
+├── package.json
+├── netlify.toml
+├── netlify/
+│   └── functions/
+│       └── assistant.mjs
 ├── styles.css
 ├── translations.js
 ├── README.md
+├── tests/
+│   ├── assistant.test.js
+│   └── contact-script.test.js
 ├── public/
 │   ├── icon.svg
 │   ├── manifest.webmanifest
@@ -239,6 +247,7 @@ python/
 
 ```sh
 npm install
+npm run test:assistant
 npm run dev
 npm run build
 ```
@@ -258,3 +267,14 @@ The form submits the business name, email address, business category, and up to 
 7. Test with dummy details and confirm the message arrives. If you edit the Apps Script later, update the existing deployment to a new version.
 
 Apps Script and Gmail have usage limits, and Gmail controls spam classification; no website can guarantee inbox placement. The site does not keep a separate copy of inquiries.
+
+### Configure the AI business assistant
+
+The floating assistant is backed by the Netlify Function at `netlify/functions/assistant.mjs`. It uses the website's English, French, and Arabic business descriptions and service details. Without a provider key, it clearly reports that AI replies are not connected, disables the message field, and keeps the contact and WhatsApp links available. GitHub Pages is static and does not host this function.
+
+1. Create an OpenAI API key in the OpenAI platform. API usage is billed separately from Netlify; set an appropriate usage budget before enabling the assistant.
+2. In the Netlify site dashboard, open **Manage → Keys & secrets** and add `OPENAI_API_KEY` as a secret for the production site. Never place the key in `app.js`, another public file, or source control.
+3. Optionally add `OPENAI_MODEL`; the default is `gpt-4o-mini`.
+4. Redeploy the Netlify site. Open the chat and confirm the provider is configured, then test both a supported service question and a question the website does not answer.
+
+Visitor messages are sent to OpenAI for a response. This function does not persist or log conversations, but the hosting and AI providers may process request data under their respective terms. The chat warns visitors not to share sensitive information. If the key is missing or the provider is unavailable, the assistant does not simulate an AI response and directs visitors to Belluser's contact options.
