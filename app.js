@@ -843,11 +843,11 @@ function workPage() {
 function contactPage() {
   const options = serviceOrder.map((id) => `<label class="contact-service-option"><input type="checkbox" name="service" value="${id}" /><span>${copy.services.items[id].title}</span></label>`).join("");
   const whatsappNumber = window.BELLUSER_WHATSAPP_NUMBER;
-  const whatsappLinks = typeof whatsappNumber === "string" && /^\d{8,15}$/.test(whatsappNumber)
-    ? `<a class="contact-whatsapp" href="https://wa.me/${whatsappNumber}" target="_blank" rel="noopener noreferrer">${copy.contact.whatsappAppLink}<span>+${whatsappNumber}</span></a><a class="contact-whatsapp" href="https://web.whatsapp.com/send/?phone=${whatsappNumber}" target="_blank" rel="noopener noreferrer">${copy.contact.whatsappWebLink}<span>+${whatsappNumber}</span></a>`
+  const whatsappLink = typeof whatsappNumber === "string" && /^\d{8,15}$/.test(whatsappNumber)
+    ? `<a class="contact-whatsapp" href="https://wa.me/${whatsappNumber}?text=${encodeURIComponent(copy.contact.whatsappMessage)}" target="_blank" rel="noopener noreferrer">${copy.contact.whatsappAppLink}<span>+${whatsappNumber}</span></a>`
     : "";
   return `${pageHeading(copy.contact.eyebrow, copy.contact.title, copy.contact.intro)}
-    <section class="contact-layout"><div class="contact-aside"><p class="eyebrow"><span class="eyebrow-mark"></span>${copy.nav.contact}</p><h2>${copy.home.methodTitle}</h2><div class="contact-method"><span>01</span><p>${copy.home.note}</p></div><p class="contact-config-note">${copy.contact.deliveryNotice}</p>${whatsappLinks}</div>
+    <section class="contact-layout"><div class="contact-aside"><p class="eyebrow"><span class="eyebrow-mark"></span>${copy.nav.contact}</p><h2>${copy.home.methodTitle}</h2><div class="contact-method"><span>01</span><p>${copy.home.note}</p></div><p class="contact-config-note">${copy.contact.deliveryNotice}</p>${whatsappLink}</div>
       <form class="contact-form" id="contact-form" method="post" target="contact-submit-frame">
         <label>${copy.contact.business}<input name="business" autocomplete="organization" maxlength="120" required /></label>
         <label>${copy.contact.email}<input name="email" type="email" autocomplete="email" maxlength="254" placeholder="${copy.contact.emailPlaceholder}" required /></label>
