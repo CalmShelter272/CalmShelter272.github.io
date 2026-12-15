@@ -72,14 +72,14 @@ test("emails valid inquiries to Belluser with the visitor as Reply-To", () => {
   assert.equal(response.frameMode, "ALLOWALL");
 });
 
-test("emails all selected services when the visitor chooses up to three", () => {
+test("emails all four selected services", () => {
   const { response, sentEmails } = runSubmission({
     ...validSubmission,
-    service: ["strategy", "social", "intelligence"],
+    service: ["strategy", "social", "intelligence", "digital"],
   });
 
   assert.equal(sentEmails.length, 1);
-  assert.match(sentEmails[0].body, /Marketing Strategy, Social Media Management, Statistics, Data Analysis & Business Intelligence/);
+  assert.match(sentEmails[0].body, /Marketing Strategy, Social Media Management, Statistics, Data Analysis & Business Intelligence, Digital Solutions/);
   assert.equal(responseData(response).ok, true);
 });
 
@@ -94,10 +94,10 @@ test("rejects invalid addresses and unsupported services without sending", () =>
   assert.equal(responseData(response).ok, false);
 });
 
-test("rejects more than three selected services", () => {
+test("rejects more than four service values", () => {
   const { response, sentEmails } = runSubmission({
     ...validSubmission,
-    service: ["strategy", "social", "intelligence", "digital"],
+    service: ["strategy", "social", "intelligence", "digital", "unexpected"],
   });
 
   assert.equal(sentEmails.length, 0);

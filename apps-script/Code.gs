@@ -34,7 +34,7 @@ function doPost(event) {
     || !category
     || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
     || serviceIds.length === 0
-    || serviceIds.length > 3
+    || serviceIds.length > 4
     || uniqueServiceIds.size !== serviceIds.length
     || serviceIds.some((serviceId) => !Object.prototype.hasOwnProperty.call(SERVICE_NAMES, serviceId))
   ) {

@@ -247,7 +247,7 @@ The site remains Vite-based. The build emits locale-prefixed static pages for th
 
 ### Configure website inquiries
 
-The form submits the business name, email address, business category, and up to three selected services to a Google Apps Script web app. Visitors remain on the Belluser website. The script sends the inquiry to `belluser.rea@gmail.com`, with the visitor's address set as Reply-To. Google processes the submitted details; do not request sensitive information.
+The form submits the business name, email address, business category, and up to four selected services to a Google Apps Script web app. Visitors remain on the Belluser website. The script sends the inquiry to `belluser.rea@gmail.com`, with the visitor's address set as Reply-To. Google processes the submitted details; do not request sensitive information.
 
 1. Sign in to [Google Apps Script](https://script.google.com/) with the Google account whose inbox should receive inquiries.
 2. Create a project and replace the contents of `Code.gs` with [`apps-script/Code.gs`](./apps-script/Code.gs). Keep `RECIPIENT_EMAIL` set to the inbox that should receive leads.
