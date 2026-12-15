@@ -844,7 +844,7 @@ function contactPage() {
   const options = serviceOrder.map((id) => `<label class="contact-service-option"><input type="checkbox" name="service" value="${id}" /><span>${copy.services.items[id].title}</span></label>`).join("");
   const whatsappNumber = window.BELLUSER_WHATSAPP_NUMBER;
   const whatsappLink = typeof whatsappNumber === "string" && /^\d{8,15}$/.test(whatsappNumber)
-    ? `<a class="contact-whatsapp" href="https://wa.me/${whatsappNumber}" target="_blank" rel="noopener noreferrer">${copy.contact.whatsappLink}<span>+${whatsappNumber}</span></a>`
+    ? `<a class="contact-whatsapp" href="https://web.whatsapp.com/send?phone=${whatsappNumber}" target="_blank" rel="noopener noreferrer">${copy.contact.whatsappLink}<span>+${whatsappNumber}</span></a>`
     : "";
   return `${pageHeading(copy.contact.eyebrow, copy.contact.title, copy.contact.intro)}
     <section class="contact-layout"><div class="contact-aside"><p class="eyebrow"><span class="eyebrow-mark"></span>${copy.nav.contact}</p><h2>${copy.home.methodTitle}</h2><div class="contact-method"><span>01</span><p>${copy.home.note}</p></div><p class="contact-config-note">${copy.contact.deliveryNotice}</p>${whatsappLink}</div>
