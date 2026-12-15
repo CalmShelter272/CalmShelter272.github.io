@@ -68,6 +68,7 @@ test("emails valid inquiries to Belluser with the visitor as Reply-To", () => {
   assert.match(sentEmails[0].body, /Example Company/);
   assert.match(sentEmails[0].body, /Services of interest: Marketing Strategy/);
   assert.equal(responseData(response).ok, true);
+  assert.match(response.content, /window\.top\.postMessage/);
   assert.equal(response.frameMode, "ALLOWALL");
 });
 

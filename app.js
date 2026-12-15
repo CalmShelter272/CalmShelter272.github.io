@@ -948,6 +948,17 @@ function setupContactForm() {
     }
   }
 
+  function isTrustedResponseOrigin(origin) {
+    try {
+      const url = new URL(origin);
+      return url.protocol === "https:"
+        && (url.hostname === "script.googleusercontent.com"
+          || url.hostname.endsWith("-script.googleusercontent.com"));
+    } catch {
+      return false;
+    }
+  }
+
   serviceOptions.forEach((option) => {
     option.addEventListener("change", () => {
       const selectedCount = serviceOptions.filter((item) => item.checked).length;
@@ -963,7 +974,7 @@ function setupContactForm() {
   });
 
   window.addEventListener("message", (event) => {
-    if (event.source !== frame.contentWindow || !activeRequestId) return;
+    if (!activeRequestId || !isTrustedResponseOrigin(event.origin)) return;
     const result = event.data;
     if (
       !result
