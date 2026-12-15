@@ -10,7 +10,7 @@ const validSubmission = {
   email: "person@example.com",
   category: "Consulting",
   service: "strategy",
-  fax: "",
+  contactCheck: "",
 };
 
 function runSubmission(parameters, sendEmail = () => {}) {
@@ -107,11 +107,21 @@ test("rejects more than three selected services", () => {
 test("rejects submissions that fill the honeypot", () => {
   const { response, sentEmails } = runSubmission({
     ...validSubmission,
-    fax: "automated spam",
+    contactCheck: "automated spam",
   });
 
   assert.equal(sentEmails.length, 0);
   assert.equal(responseData(response).ok, false);
+});
+
+test("does not reject legacy submissions with an autofilled fax field", () => {
+  const { response, sentEmails } = runSubmission({
+    ...validSubmission,
+    fax: "autofilled number",
+  });
+
+  assert.equal(sentEmails.length, 1);
+  assert.equal(responseData(response).ok, true);
 });
 
 test("reports email delivery errors instead of claiming success", () => {

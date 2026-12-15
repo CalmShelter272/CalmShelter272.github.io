@@ -858,7 +858,7 @@ function contactPage() {
           <p class="contact-service-hint" id="contact-service-hint">${copy.contact.serviceHint}</p>
           <p class="contact-service-feedback" id="contact-service-feedback" role="status" aria-live="polite" hidden></p>
         </fieldset>
-        <label class="contact-honeypot" aria-hidden="true">Fax number<input name="fax" tabindex="-1" autocomplete="off" /></label>
+        <div class="contact-honeypot" aria-hidden="true"><input name="contactCheck" tabindex="-1" autocomplete="off" /></div>
         <input type="hidden" name="requestId" />
         <p class="form-privacy">${copy.contact.privacyNotice}</p>
         <p class="form-status" id="contact-form-status" role="status" aria-live="polite"></p>

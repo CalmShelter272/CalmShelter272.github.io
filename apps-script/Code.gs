@@ -26,7 +26,7 @@ function doPost(event) {
   if (!/^[A-Za-z0-9-]{16,80}$/.test(requestId)) {
     return resultPage("", false);
   }
-  if (parameters.fax) {
+  if (parameters.contactCheck) {
     return resultPage(requestId, false);
   }
   if (
