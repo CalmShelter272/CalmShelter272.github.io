@@ -273,8 +273,10 @@ Apps Script and Gmail have usage limits, and Gmail controls spam classification;
 The floating assistant is backed by the Netlify Function at `netlify/functions/assistant.mjs`. It uses the website's English, French, and Arabic business descriptions and service details. Without a provider key, it clearly reports that AI replies are not connected, disables the message field, and keeps the contact and WhatsApp links available. GitHub Pages is static and does not host this function.
 
 1. Create an OpenAI API key in the OpenAI platform. API usage is billed separately from Netlify; set an appropriate usage budget before enabling the assistant.
-2. In the Netlify site dashboard, open **Manage → Keys & secrets** and add `OPENAI_API_KEY` as a secret for the production site. Never place the key in `app.js`, another public file, or source control.
+2. In the Netlify site dashboard, open **Manage → Keys & secrets** and add `OPENAI_API_KEY` as a secret for the production site. Use the raw key, without quotes or a `Bearer` prefix. Never place the key in `app.js`, another public file, or source control.
 3. Optionally add `OPENAI_MODEL`; the default is `gpt-4o-mini`.
 4. Redeploy the Netlify site. Open the chat and confirm the provider is configured, then test both a supported service question and a question the website does not answer.
 
 Visitor messages are sent to OpenAI for a response. This function does not persist or log conversations, but the hosting and AI providers may process request data under their respective terms. The chat warns visitors not to share sensitive information. If the key is missing or the provider is unavailable, the assistant does not simulate an AI response and directs visitors to Belluser's contact options.
+
+If the key is present but rejected, the chat reports a configuration problem and disables further AI requests. Check **Manage → Functions → assistant** for the provider's HTTP status. A `401` or `403` means the key or its model permissions must be corrected; a `429` may indicate an API quota or billing issue. Update the Netlify secret and redeploy after changing it.

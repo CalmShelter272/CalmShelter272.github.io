@@ -5,6 +5,7 @@ import assistantHandler, { buildSystemPrompt } from "../netlify/functions/assist
 const originalApiKey = process.env.OPENAI_API_KEY;
 const originalModel = process.env.OPENAI_MODEL;
 const originalFetch = globalThis.fetch;
+const originalConsoleError = console.error;
 
 afterEach(() => {
   if (originalApiKey === undefined) delete process.env.OPENAI_API_KEY;
@@ -12,6 +13,7 @@ afterEach(() => {
   if (originalModel === undefined) delete process.env.OPENAI_MODEL;
   else process.env.OPENAI_MODEL = originalModel;
   globalThis.fetch = originalFetch;
+  console.error = originalConsoleError;
 });
 
 function makeRequest(body) {
@@ -79,6 +81,27 @@ test("valid questions are sent to the provider with grounded website knowledge",
   assert.match(providerRequest.body.messages[0].content, /Marketing Strategy/);
   assert.match(providerRequest.body.messages[0].content, /Do not invent services/);
   assert.doesNotMatch(JSON.stringify(result), /test-secret-key/);
+});
+
+test("provider credential failures are explicit without exposing upstream details", async () => {
+  process.env.OPENAI_API_KEY = "test-secret-key";
+  console.error = () => {};
+  globalThis.fetch = async () => new Response(
+    JSON.stringify({ error: { message: "Invalid API key test-secret-key" } }),
+    { status: 401, headers: { "Content-Type": "application/json" } },
+  );
+  const response = await assistantHandler(
+    makeRequest({
+      type: "message",
+      locale: "en",
+      messages: [{ role: "user", content: "What services do you offer?" }],
+    }),
+    { ip: "invalid-provider-key-test" },
+  );
+  const result = await response.json();
+  assert.equal(response.status, 502);
+  assert.deepEqual(result, { error: "provider_auth_failed" });
+  assert.doesNotMatch(JSON.stringify(result), /test-secret-key|Invalid API key/);
 });
 
 test("client-supplied system messages are rejected", async () => {

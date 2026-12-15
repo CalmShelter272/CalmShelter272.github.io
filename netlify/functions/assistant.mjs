@@ -193,6 +193,10 @@ export default async function assistantHandler(request, context) {
   }
 
   if (!completionResponse.ok) {
+    if (completionResponse.status === 401 || completionResponse.status === 403) {
+      console.error(`Assistant provider rejected the configured key or permissions (HTTP ${completionResponse.status}).`);
+      return jsonResponse({ error: "provider_auth_failed" }, 502);
+    }
     console.error(`Assistant provider returned HTTP ${completionResponse.status}.`);
     return jsonResponse({ error: "provider_unavailable" }, 502);
   }

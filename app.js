@@ -1271,6 +1271,7 @@ function setupBusinessAssistant() {
   let ready = false;
   let busy = false;
   let checking = false;
+  let credentialsRejected = false;
   const conversation = [];
   const endpoint = `${basePath}/api/assistant`;
 
@@ -1283,6 +1284,10 @@ function setupBusinessAssistant() {
 
   async function checkAvailability() {
     if (checking) return;
+    if (credentialsRejected) {
+      setAvailability(false, assistantCopy.credentialsRejected);
+      return;
+    }
     checking = true;
     status.textContent = assistantCopy.checking;
     const controller = new AbortController();
@@ -1367,6 +1372,12 @@ function setupBusinessAssistant() {
       if (response.status === 503 && result.error === "not_configured") {
         setAvailability(false, assistantCopy.notConfigured);
         appendMessage("error", assistantCopy.error);
+        return;
+      }
+      if (result.error === "provider_auth_failed") {
+        credentialsRejected = true;
+        setAvailability(false, assistantCopy.credentialsRejected);
+        appendMessage("error", assistantCopy.credentialsRejected);
         return;
       }
       if (!response.ok || typeof result.answer !== "string" || !result.answer.trim()) {
