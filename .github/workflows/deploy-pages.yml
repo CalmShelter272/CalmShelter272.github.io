@@ -29,6 +29,8 @@ jobs:
         run: npm run build
         env:
           BELLUSER_SITE_URL: https://calmshelter272.github.io
+      - name: Test inquiry email handling
+        run: npm run test:contact
       - name: Verify public release files
         shell: bash
         run: |
@@ -36,10 +38,14 @@ jobs:
           test ! -e dist/CNAME
           test -s dist/robots.txt
           test -s dist/sitemap.xml
-          grep -Fq 'https://mail.google.com/mail/' app.js
-          grep -Fq 'window.open(composeUrl, "_blank")' app.js
-          if grep -Fq 'formsubmit.co' app.js; then
-            echo "The contact form must not use the FormSubmit relay." >&2
+          grep -Fq 'HTMLFormElement.prototype.submit.call(form)' app.js
+          grep -Fq 'MailApp.sendEmail' apps-script/Code.gs
+          if ! grep -Eq 'window\.BELLUSER_CONTACT_ENDPOINT = "https://script\.google\.com/macros/s/[^"]+/exec";' public/contact-config.js; then
+            echo "Set the deployed Google Apps Script URL before publishing." >&2
+            exit 1
+          fi
+          if grep -Eq 'mail\.google\.com|formsubmit\.co' app.js; then
+            echo "The contact form must send from the website backend." >&2
             exit 1
           fi
           test -s dist/index.html

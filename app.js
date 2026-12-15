@@ -841,19 +841,30 @@ function workPage() {
 }
 
 function contactPage() {
-  const options = serviceOrder.map((id) => `<option value="${id}">${copy.services.items[id].title}</option>`).join("");
+  const options = serviceOrder.map((id) => `<label class="contact-service-option"><input type="checkbox" name="service" value="${id}" /><span>${copy.services.items[id].title}</span></label>`).join("");
+  const whatsappNumber = window.BELLUSER_WHATSAPP_NUMBER;
+  const whatsappLink = typeof whatsappNumber === "string" && /^\d{8,15}$/.test(whatsappNumber)
+    ? `<a class="contact-whatsapp" href="https://wa.me/${whatsappNumber}" target="_blank" rel="noopener noreferrer">${copy.contact.whatsappLink}<span>+${whatsappNumber}</span></a>`
+    : "";
   return `${pageHeading(copy.contact.eyebrow, copy.contact.title, copy.contact.intro)}
-    <section class="contact-layout"><div class="contact-aside"><p class="eyebrow"><span class="eyebrow-mark"></span>${copy.nav.contact}</p><h2>${copy.home.methodTitle}</h2><div class="contact-method"><span>01</span><p>${copy.home.note}</p></div><p class="contact-config-note">${copy.contact.deliveryNotice}</p><a class="contact-email" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=${encodeURIComponent(copy.contact.recipient)}" target="_blank" rel="noopener noreferrer">${copy.contact.emailLink}<span>${copy.contact.recipient}</span></a></div>
-      <form class="contact-form" id="contact-form">
-        <label>${copy.contact.business}<input name="business" autocomplete="organization" required /></label>
-        <label>${copy.contact.email}<input name="email" type="email" autocomplete="email" placeholder="${copy.contact.emailPlaceholder}" required /></label>
-        <label>${copy.contact.category}<input name="category" required /></label>
-        <label>${copy.contact.service}<select name="service" required><option value="">${copy.contact.choose}</option>${options}</select></label>
-        <label class="contact-details-label">${copy.contact.details}<textarea name="details" rows="5" required></textarea></label>
-        <label class="contact-consent"><input type="checkbox" name="consent" value="accepted" required /><span>${copy.contact.consent}<small>${copy.contact.privacyNotice}</small></span></label>
+    <section class="contact-layout"><div class="contact-aside"><p class="eyebrow"><span class="eyebrow-mark"></span>${copy.nav.contact}</p><h2>${copy.home.methodTitle}</h2><div class="contact-method"><span>01</span><p>${copy.home.note}</p></div><p class="contact-config-note">${copy.contact.deliveryNotice}</p>${whatsappLink}</div>
+      <form class="contact-form" id="contact-form" method="post" target="contact-submit-frame">
+        <label>${copy.contact.business}<input name="business" autocomplete="organization" maxlength="120" required /></label>
+        <label>${copy.contact.email}<input name="email" type="email" autocomplete="email" maxlength="254" placeholder="${copy.contact.emailPlaceholder}" required /></label>
+        <label>${copy.contact.category}<input name="category" maxlength="120" required /></label>
+        <fieldset class="contact-service-group" aria-describedby="contact-service-hint contact-service-feedback">
+          <legend>${copy.contact.service}</legend>
+          <div class="contact-service-options">${options}</div>
+          <p class="contact-service-hint" id="contact-service-hint">${copy.contact.serviceHint}</p>
+          <p class="contact-service-feedback" id="contact-service-feedback" role="status" aria-live="polite" hidden></p>
+        </fieldset>
+        <label class="contact-honeypot" aria-hidden="true">Fax number<input name="fax" tabindex="-1" autocomplete="off" /></label>
+        <input type="hidden" name="requestId" />
+        <p class="form-privacy">${copy.contact.privacyNotice}</p>
         <p class="form-status" id="contact-form-status" role="status" aria-live="polite"></p>
-        <button class="button button-dark" type="submit">${copy.contact.openGmail}<span aria-hidden="true">↗</span></button>
+        <button class="button button-dark" type="submit">${copy.contact.submit}<span aria-hidden="true">→</span></button>
       </form>
+      <iframe id="contact-submit-frame" name="contact-submit-frame" title="${copy.contact.submitFrameTitle}" hidden aria-hidden="true"></iframe>
     </section>`;
 }
 
@@ -902,44 +913,110 @@ function setupContactForm() {
   if (!(form instanceof HTMLFormElement)) return;
 
   const status = form.querySelector("#contact-form-status");
-  if (!(status instanceof HTMLElement)) return;
+  const frame = document.querySelector("#contact-submit-frame");
+  const submitButton = form.querySelector('button[type="submit"]');
+  const requestIdField = form.elements.namedItem("requestId");
+  const serviceOptions = [...form.querySelectorAll('input[name="service"]')];
+  const serviceFeedback = form.querySelector("#contact-service-feedback");
+  if (
+    !(status instanceof HTMLElement)
+    || !(frame instanceof HTMLIFrameElement)
+    || !(submitButton instanceof HTMLButtonElement)
+    || !(requestIdField instanceof HTMLInputElement)
+    || serviceOptions.length === 0
+    || !(serviceFeedback instanceof HTMLElement)
+  ) return;
+
+  const endpoint = window.BELLUSER_CONTACT_ENDPOINT;
+  let activeRequestId = null;
+  let timeoutId;
+
+  function setStatus(message, isError = false) {
+    status.textContent = message;
+    status.classList.toggle("is-error", isError);
+  }
+
+  function isValidEndpoint(value) {
+    if (typeof value !== "string" || !value.trim()) return false;
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:"
+        && url.hostname === "script.google.com"
+        && /^\/macros\/s\/[^/]+\/exec$/.test(url.pathname);
+    } catch {
+      return false;
+    }
+  }
+
+  serviceOptions.forEach((option) => {
+    option.addEventListener("change", () => {
+      const selectedCount = serviceOptions.filter((item) => item.checked).length;
+      if (selectedCount > 3) {
+        option.checked = false;
+        serviceFeedback.textContent = copy.contact.serviceLimit;
+        serviceFeedback.hidden = false;
+        return;
+      }
+      serviceFeedback.textContent = "";
+      serviceFeedback.hidden = true;
+    });
+  });
+
+  window.addEventListener("message", (event) => {
+    if (event.source !== frame.contentWindow || !activeRequestId) return;
+    const result = event.data;
+    if (
+      !result
+      || result.type !== "belluser-contact-result"
+      || result.requestId !== activeRequestId
+    ) return;
+
+    window.clearTimeout(timeoutId);
+    activeRequestId = null;
+    submitButton.disabled = false;
+    form.removeAttribute("aria-busy");
+    if (result.ok === true) {
+      form.reset();
+      setStatus(copy.contact.sent);
+    } else {
+      setStatus(copy.contact.sendError, true);
+    }
+  });
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const data = new FormData(form);
-    const serviceField = form.elements.namedItem("service");
-    const service = serviceField instanceof HTMLSelectElement
-      ? serviceField.selectedOptions[0]?.textContent?.trim() ?? ""
-      : "";
-    const fieldValue = (name) => {
-      const value = data.get(name);
-      return typeof value === "string" ? value.trim() : "";
-    };
-    const body = [
-      `${copy.contact.business}: ${fieldValue("business")}`,
-      `${copy.contact.email}: ${fieldValue("email")}`,
-      `${copy.contact.category}: ${fieldValue("category")}`,
-      `${copy.contact.service}: ${service}`,
-      "",
-      `${copy.contact.details}:`,
-      fieldValue("details"),
-    ].join("\n");
-    const composeUrl = new URL("https://mail.google.com/mail/");
-    composeUrl.search = new URLSearchParams({
-      view: "cm",
-      fs: "1",
-      to: copy.contact.recipient,
-      su: copy.contact.mailSubject,
-      body,
-    }).toString();
-
-    status.textContent = copy.contact.gmailPrompt;
-    const gmailWindow = window.open(composeUrl, "_blank");
-    if (gmailWindow) {
-      gmailWindow.opener = null;
-    } else {
-      window.location.href = composeUrl.toString();
+    if (activeRequestId) return;
+    const selectedServiceCount = serviceOptions.filter((option) => option.checked).length;
+    if (selectedServiceCount === 0) {
+      serviceFeedback.textContent = copy.contact.serviceRequired;
+      serviceFeedback.hidden = false;
+      serviceOptions[0].focus();
+      return;
     }
+    serviceFeedback.textContent = "";
+    serviceFeedback.hidden = true;
+    if (!isValidEndpoint(endpoint)) {
+      setStatus(copy.contact.notConfigured, true);
+      return;
+    }
+
+    activeRequestId = crypto.randomUUID();
+    requestIdField.value = activeRequestId;
+    form.action = endpoint;
+    submitButton.disabled = true;
+    form.setAttribute("aria-busy", "true");
+    setStatus(copy.contact.sending);
+
+    window.clearTimeout(timeoutId);
+    timeoutId = window.setTimeout(() => {
+      if (!activeRequestId) return;
+      activeRequestId = null;
+      submitButton.disabled = false;
+      form.removeAttribute("aria-busy");
+      setStatus(copy.contact.timeout, true);
+    }, 30000);
+
+    HTMLFormElement.prototype.submit.call(form);
   });
 }
 

@@ -228,7 +228,8 @@ python/
 - Publish this project to a GitHub repository and enable GitHub Pages with **GitHub Actions** as its source. The deployment workflow runs on pushes to `main` and can also be started manually.
 - The GitHub Pages user site uses `https://calmshelter272.github.io` (the repository must be named `CalmShelter272.github.io`). Add `public/CNAME`, update the workflow's `BELLUSER_SITE_URL`, and configure DNS only if a custom domain is added later.
 - Configure the domain's DNS at its registrar using the current GitHub Pages custom-domain instructions, then verify DNS resolution and HTTPS before sharing the public URL. A successful deployment alone does not activate a domain.
-- The public inquiry form opens a prepared Gmail draft to `belluser.rea@gmail.com`. The visitor must review and send it; people using another email provider can copy the address shown on the page.
+- The public inquiry form submits four business details to a Google Apps Script web app in the background. Visitors stay on the site; the script emails `belluser.rea@gmail.com` and sets the visitor's address as Reply-To. Configure `public/contact-config.js` before deployment.
+- The contact page also displays the business WhatsApp number from `public/contact-config.js`; it is public and opens a WhatsApp chat link.
 - Have fluent reviewers validate French and Arabic terminology, especially financial metrics.
 - Approve the existing illustrative graphics; do not present them as client work or results.
 - Choose a secure hosting/auth/database setup before collecting real client data. The public static site is not a private client workspace.
@@ -244,4 +245,16 @@ npm run build
 
 The site remains Vite-based. The build emits locale-prefixed static pages for the routes above. The deployment workflow sets `BELLUSER_SITE_URL` to `https://calmshelter272.github.io` to generate the sitemap and canonical URLs for the user site.
 
-The contact form opens Gmail's web composer with the visitor's details prefilled. The visitor must sign in if prompted and press Send; people using another provider can copy the recipient address. Opening Gmail sends the draft details to Google, but the inquiry is not sent to Belluser until the visitor sends it. The site does not store inquiry submissions. Do not request sensitive information through email.
+### Configure website inquiries
+
+The form submits the business name, email address, business category, and up to three selected services to a Google Apps Script web app. Visitors remain on the Belluser website. The script sends the inquiry to `belluser.rea@gmail.com`, with the visitor's address set as Reply-To. Google processes the submitted details; do not request sensitive information.
+
+1. Sign in to [Google Apps Script](https://script.google.com/) with the Google account whose inbox should receive inquiries.
+2. Create a project and replace the contents of `Code.gs` with [`apps-script/Code.gs`](./apps-script/Code.gs). Keep `RECIPIENT_EMAIL` set to the inbox that should receive leads.
+3. Save, select `authorizeContactMailer` in the function list, and click **Run**. Approve Google's authorization to send email.
+4. Choose **Deploy → New deployment → Web app**. Set **Execute as** to **Me** and **Who has access** to **Anyone**, then deploy.
+5. Copy the web app URL ending in `/exec` into `public/contact-config.js` as the value of `window.BELLUSER_CONTACT_ENDPOINT`. This URL is public configuration, not a password; never put account passwords or private credentials in the website.
+6. Build and publish the site. The deployment workflow intentionally fails while the endpoint is blank so the live site cannot be published with a non-working form.
+7. Test with dummy details and confirm the message arrives. If you edit the Apps Script later, update the existing deployment to a new version.
+
+Apps Script and Gmail have usage limits, and Gmail controls spam classification; no website can guarantee inbox placement. The site does not keep a separate copy of inquiries.
