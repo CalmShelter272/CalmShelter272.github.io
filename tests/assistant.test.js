@@ -104,6 +104,28 @@ test("provider credential failures are explicit without exposing upstream detail
   assert.doesNotMatch(JSON.stringify(result), /test-secret-key|Invalid API key/);
 });
 
+test("common key formatting mistakes are normalized before provider calls", async () => {
+  process.env.OPENAI_API_KEY = '  "Bearer test-secret-key"  ';
+  let authorization;
+  globalThis.fetch = async (url, options) => {
+    authorization = options.headers.Authorization;
+    return new Response(
+      JSON.stringify({ choices: [{ message: { content: "A grounded answer." } }] }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    );
+  };
+  const response = await assistantHandler(
+    makeRequest({
+      type: "message",
+      locale: "en",
+      messages: [{ role: "user", content: "What does Belluser do?" }],
+    }),
+    { ip: "normalized-key-test" },
+  );
+  assert.equal(response.status, 200);
+  assert.equal(authorization, "Bearer test-secret-key");
+});
+
 test("client-supplied system messages are rejected", async () => {
   process.env.OPENAI_API_KEY = "test-secret-key";
   const response = await assistantHandler(

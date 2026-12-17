@@ -23,6 +23,15 @@ function jsonResponse(body, status = 200) {
   });
 }
 
+function normalizeApiKey(value) {
+  if (typeof value !== "string") return "";
+  let key = value.trim();
+  key = key.replace(/^["']/, "").replace(/["']$/, "").trim();
+  key = key.replace(/^Bearer\s+/i, "").trim();
+  key = key.replace(/^["']/, "").replace(/["']$/, "").trim();
+  return key;
+}
+
 function buildKnowledge(locale) {
   const copy = translations[locale];
   const services = serviceOrder.map((id) => {
@@ -148,13 +157,13 @@ export default async function assistantHandler(request, context) {
   }
 
   if (body?.type === "status") {
-    return jsonResponse({ configured: Boolean(process.env.OPENAI_API_KEY) });
+    return jsonResponse({ configured: Boolean(normalizeApiKey(process.env.OPENAI_API_KEY)) });
   }
   if (body?.type !== "message") {
     return jsonResponse({ error: "invalid_request" }, 400);
   }
 
-  const apiKey = process.env.OPENAI_API_KEY;
+  const apiKey = normalizeApiKey(process.env.OPENAI_API_KEY);
   if (!apiKey) return jsonResponse({ error: "not_configured" }, 503);
 
   const locale = Object.hasOwn(translations, body.locale) ? body.locale : "en";
