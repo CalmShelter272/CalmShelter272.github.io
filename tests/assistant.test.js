@@ -4,6 +4,7 @@ import assistantHandler, { buildSystemPrompt } from "../netlify/functions/assist
 
 const originalApiKey = process.env.OPENAI_API_KEY;
 const originalModel = process.env.OPENAI_MODEL;
+const originalBaseUrl = process.env.OPENAI_BASE_URL;
 const originalFetch = globalThis.fetch;
 const originalConsoleError = console.error;
 
@@ -12,6 +13,8 @@ afterEach(() => {
   else process.env.OPENAI_API_KEY = originalApiKey;
   if (originalModel === undefined) delete process.env.OPENAI_MODEL;
   else process.env.OPENAI_MODEL = originalModel;
+  if (originalBaseUrl === undefined) delete process.env.OPENAI_BASE_URL;
+  else process.env.OPENAI_BASE_URL = originalBaseUrl;
   globalThis.fetch = originalFetch;
   console.error = originalConsoleError;
 });
@@ -54,6 +57,7 @@ test("chat requests fail explicitly when no provider key is configured", async (
 test("valid questions are sent to the provider with grounded website knowledge", async () => {
   process.env.OPENAI_API_KEY = "test-secret-key";
   process.env.OPENAI_MODEL = "test-model";
+  process.env.OPENAI_BASE_URL = "";
   let providerRequest;
   globalThis.fetch = async (url, options) => {
     providerRequest = { url, options, body: JSON.parse(options.body) };
@@ -81,6 +85,30 @@ test("valid questions are sent to the provider with grounded website knowledge",
   assert.match(providerRequest.body.messages[0].content, /Marketing Strategy/);
   assert.match(providerRequest.body.messages[0].content, /Do not invent services/);
   assert.doesNotMatch(JSON.stringify(result), /test-secret-key/);
+});
+
+test("Netlify AI Gateway variables are used instead of the public OpenAI endpoint", async () => {
+  process.env.OPENAI_API_KEY = "gateway-injected-key";
+  process.env.OPENAI_BASE_URL = "https://gateway.example/openai/v1";
+  let providerRequest;
+  globalThis.fetch = async (url, options) => {
+    providerRequest = { url, options };
+    return new Response(
+      JSON.stringify({ choices: [{ message: { content: "A gateway answer." } }] }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    );
+  };
+  const response = await assistantHandler(
+    makeRequest({
+      type: "message",
+      locale: "en",
+      messages: [{ role: "user", content: "What does Belluser do?" }],
+    }),
+    { ip: "gateway-test" },
+  );
+  assert.equal(response.status, 200);
+  assert.equal(providerRequest.url, "https://gateway.example/openai/v1/chat/completions");
+  assert.equal(providerRequest.options.headers.Authorization, "Bearer gateway-injected-key");
 });
 
 test("provider credential failures are explicit without exposing upstream details", async () => {

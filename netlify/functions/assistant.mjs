@@ -1,6 +1,5 @@
 import { serviceOrder, translations } from "../../translations.js";
 
-const OPENAI_ENDPOINT = "https://api.openai.com/v1/chat/completions";
 const MAX_BODY_BYTES = 12_000;
 const MAX_MESSAGE_LENGTH = 1_200;
 const MAX_HISTORY_MESSAGES = 8;
@@ -30,6 +29,18 @@ function normalizeApiKey(value) {
   key = key.replace(/^Bearer\s+/i, "").trim();
   key = key.replace(/^["']/, "").replace(/["']$/, "").trim();
   return key;
+}
+
+function getOpenAIConnection() {
+  const apiKey = normalizeApiKey(process.env.OPENAI_API_KEY);
+  const baseUrl = typeof process.env.OPENAI_BASE_URL === "string"
+    ? process.env.OPENAI_BASE_URL.trim().replace(/\/+$/, "")
+    : "";
+  if (!apiKey) return null;
+  const endpoint = baseUrl
+    ? `${baseUrl}${baseUrl.endsWith("/chat/completions") ? "" : "/chat/completions"}`
+    : "https://api.openai.com/v1/chat/completions";
+  return { apiKey, endpoint };
 }
 
 function buildKnowledge(locale) {
@@ -157,14 +168,14 @@ export default async function assistantHandler(request, context) {
   }
 
   if (body?.type === "status") {
-    return jsonResponse({ configured: Boolean(normalizeApiKey(process.env.OPENAI_API_KEY)) });
+    return jsonResponse({ configured: Boolean(getOpenAIConnection()) });
   }
   if (body?.type !== "message") {
     return jsonResponse({ error: "invalid_request" }, 400);
   }
 
-  const apiKey = normalizeApiKey(process.env.OPENAI_API_KEY);
-  if (!apiKey) return jsonResponse({ error: "not_configured" }, 503);
+  const connection = getOpenAIConnection();
+  if (!connection) return jsonResponse({ error: "not_configured" }, 503);
 
   const locale = Object.hasOwn(translations, body.locale) ? body.locale : "en";
   const messages = validateMessages(body.messages);
@@ -177,10 +188,10 @@ export default async function assistantHandler(request, context) {
   const timeoutId = setTimeout(() => controller.abort(), 20_000);
   let completionResponse;
   try {
-    completionResponse = await fetch(OPENAI_ENDPOINT, {
+    completionResponse = await fetch(connection.endpoint, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${apiKey}`,
+        Authorization: `Bearer ${connection.apiKey}`,
         "Content-Type": "application/json",
       },
       signal: controller.signal,
